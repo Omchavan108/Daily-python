@@ -1,0 +1,29 @@
+name: Daily Java Bot
+
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  commit-daily-code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - run: python scripts/generate_java.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "Omchavan108"
+          git config user.email "omc00008@gmail.com"
+          git add daily-java
+          git commit -m "Add Java code for $(date +'%Y-%m-%d')" || exit 0
+          git push
