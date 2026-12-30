@@ -2,11 +2,15 @@ import datetime
 import json
 import os
 import re
+import time
+import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo
 
 MODEL = "gemini-3.8-flash"
 API_KEY = os.environ["GEMINI_API_KEY"]
+MAX_RETRIES = 3
+RETRYABLE_HTTP_CODES = {429, 500, 502, 503, 504}
 
 
 def post_json(url, payload, headers=None):
@@ -16,8 +20,17 @@ def post_json(url, payload, headers=None):
         headers={"Content-Type": "application/json",
                  "User-Agent": "Mozilla/5.0", **(headers or {})},
     )
-    with urllib.request.urlopen(request, timeout=120) as response:
-        return json.load(response)
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code not in RETRYABLE_HTTP_CODES or attempt == MAX_RETRIES:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if attempt == MAX_RETRIES:
+                raise
+        time.sleep(2 ** attempt)
 
 
 def get_daily_question():
