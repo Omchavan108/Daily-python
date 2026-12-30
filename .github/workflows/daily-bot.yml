@@ -1,29 +1,28 @@
-name: Daily Java Bot
+name: Daily LeetCode
 
 on:
   schedule:
-    - cron: '30 3 * * *'
-  workflow_dispatch:
+    - cron: "0 9 * * *"        # every day at 9:00 AM
+      timezone: "Asia/Kolkata"
+  workflow_dispatch:            # adds a manual "Run workflow" button
 
 permissions:
   contents: write
 
 jobs:
-  commit-daily-code:
+  solve:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
-
-      - run: python scripts/generate_java.py
-
-      - name: Commit and push
-        run: |
-          git config user.name "Omchavan108"
-          git config user.email "omc00008@gmail.com"
+          python-version: "3.12"
+      - run: python daily_leetcode.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - run: |
+          git config user.name "${{ github.repository_owner }}"
+          git config user.email "${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com"
           git add daily-java
-          git commit -m "Add Java code for $(date +'%Y-%m-%d')" || exit 0
+          git diff --cached --quiet || git commit -m "Add daily LeetCode solution"
           git push
